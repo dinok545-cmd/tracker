@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Трекер</title>
+
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+
+  <style>
+    :root {
+      --mx: 50%;
+      --my: 20%;
+      --bg1: #f7f7fb;
+      --bg2: #eef2ff;
+      --surface: rgba(255,255,255,.76);
+      --surface-strong: rgba(255,255,255,.92);
+      --border: rgba(255,255,255,.7);
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #6d5dfc;
+      --accent-2: #8b5cf6;
+      --accent-soft: rgba(109,93,252,.13);
+      --success: #22c55e;
+      --success-soft: rgba(34,197,94,.14);
+      --shadow: 0 18px 60px rgba(57, 58, 102, .13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--bg1);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 34px;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(550px circle at var(--mx) var(--my), rgba(124, 92, 255, .17), transparent 52%),
+        radial-gradient(800px circle at 8% 8%, rgba(56, 189, 248, .14), transparent 38%),
+        radial-gradient(720px circle at 92% 15%, rgba(236, 72, 153, .10), transparent 35%),
+        linear-gradient(135deg, var(--bg1) 0%, #f8fafc 44%, var(--bg2) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      border-radius: 999px;
+      filter: blur(2px);
+      pointer-events: none;
+      animation: floatBlob 12s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      width: 320px;
+      height: 320px;
+      left: -90px;
+      bottom: -90px;
+      background: linear-gradient(135deg, rgba(96,165,250,.18), rgba(167,139,250,.15));
+    }
+
+    body::after {
+      width: 260px;
+      height: 260px;
+      right: -80px;
+      top: 90px;
+      background: linear-gradient(135deg, rgba(244,114,182,.13), rgba(129,140,248,.14));
+      animation-delay: -4s;
+    }
+
+    @keyframes floatBlob {
+      from { transform: translate3d(0,0,0) scale(1); }
+      to   { transform: translate3d(28px,-24px,0) scale(1.08); }
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 1;
+      letter-spacing: -.045em;
+      font-weight: 850;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,.68);
+      border-radius: 14px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, #191b27, #25283a);
+      color: white;
+      font: inherit;
+      font-weight: 750;
+      letter-spacing: -.01em;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(17,24,39,.15);
+      transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(17,24,39,.19);
+    }
+
+    button:active {
+      transform: translateY(0) scale(.98);
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: wait;
+      transform: none;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-height: calc(100vh - 180px);
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th,
+    td {
+      padding: 16px 18px;
+      text-align: left;
+      vertical-align: middle;
+      border-right: 1px solid rgba(229,231,235,.78);
+      border-bottom: 1px solid rgba(229,231,235,.78);
+      font-size: 14px;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: 0;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: rgba(247,248,252,.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #303445;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .045em;
+      font-weight: 800;
+    }
+
+    tbody td {
+      background: rgba(255,255,255,.54);
+      transition: background .18s ease;
+    }
+
+    tbody tr:hover td {
+      background: rgba(255,255,255,.86);
+    }
+
+    td.error {
+      color: #d92d20;
+      white-space: normal;
+    }
+
+    .progress-cell {
+      min-width: 220px;
+    }
+
+    .progress-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-track {
+      position: relative;
+      flex: 1;
+      min-width: 120px;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148,163,184,.18);
+      box-shadow: inset 0 1px 2px rgba(15,23,42,.05);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 18px rgba(109,93,252,.28);
+      transition: width .7s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .progress-fill.complete {
+      background: linear-gradient(90deg, #22c55e, #34d399);
+      box-shadow: 0 0 18px rgba(34,197,94,.26);
+    }
+
+    .progress-value {
+      min-width: 52px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      color: #303445;
+    }
+
+    .progress-percent {
+      display: block;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 18px;
+      }
+
+      h1 {
+        margin-bottom: 16px;
+        font-size: 38px;
+      }
+
+      .table-wrap {
+        max-height: calc(100vh - 150px);
+        border-radius: 18px;
+      }
+
+      th,
+      td {
+        padding: 13px 14px;
+        font-size: 13px;
+      }
+
+      .progress-cell {
+        min-width: 190px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Трекер</h1>
+  <button id="refreshBtn" type="button">Обновить</button>
+
+  <div class="table-wrap">
+    <table id="tracker">
+      <thead></thead>
+      <tbody>
+        <tr><td>Загрузка…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const SHEET_ID = "1V9t4NHKm82i7v3T3AKWzbEJIJhhvySX8s1Mu4HKMkCI";
+    const GID = "0";
+
+    const TASKS_TOTAL = 15;
+    const PROJECTS_TOTAL = 5;
+
+    const table = document.getElementById("tracker");
+    const thead = table.querySelector("thead");
+    const tbody = table.querySelector("tbody");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    // Мягкое свечение следует за курсором, без дополнительных элементов интерфейса.
+    document.addEventListener("pointermove", (event) => {
+      document.documentElement.style.setProperty("--mx", event.clientX + "px");
+      document.documentElement.style.setProperty("--my", event.clientY + "px");
+    }, { passive: true });
+
+    google.charts.load("current");
+    google.charts.setOnLoadCallback(loadTable);
+
+    refreshBtn.addEventListener("click", loadTable);
+
+    function normalizeLabel(label) {
+      return String(label || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+    }
+
+    function isTasksColumn(label) {
+      const normalized = normalizeLabel(label);
+      return normalized.includes("количество выполненных заданий");
+    }
+
+    function isProjectsColumn(label) {
+      const normalized = normalizeLabel(label);
+      return normalized.includes("количество выполненных проектов");
+    }
+
+    function loadTable() {
+      refreshBtn.disabled = true;
+      thead.innerHTML = "";
+      tbody.innerHTML = "<tr><td>Загрузка…</td></tr>";
+
+      const url =
+        "https://docs.google.com/spreadsheets/d/" +
+        SHEET_ID +
+        "/gviz/tq?gid=" +
+        encodeURIComponent(GID) +
+        "&headers=1&_=" +
+        Date.now();
+
+      const query = new google.visualization.Query(url);
+
+      query.send(function(response) {
+        refreshBtn.disabled = false;
+
+        if (response.isError()) {
+          showError(
+            response.getMessage() ||
+            response.getDetailedMessage() ||
+            "Не удалось загрузить Google Таблицу."
+          );
+          return;
+        }
+
+        renderDataTable(response.getDataTable());
+      });
+    }
+
+    function renderProgressCell(td, value, total) {
+      td.classList.add("progress-cell");
+
+      const numericValue = Number(String(value ?? "").replace(",", "."));
+      const safeValue = Number.isFinite(numericValue) ? numericValue : 0;
+      const clamped = Math.max(0, Math.min(safeValue, total));
+      const percent = Math.round((clamped / total) * 100);
+
+      const line = document.createElement("div");
+      line.className = "progress-line";
+
+      const track = document.createElement("div");
+      track.className = "progress-track";
+
+      const fill = document.createElement("div");
+      fill.className = "progress-fill" + (clamped >= total ? " complete" : "");
+      fill.style.width = "0%";
+
+      const valueText = document.createElement("div");
+      valueText.className = "progress-value";
+      valueText.textContent = `${safeValue}/${total}`;
+
+      const percentText = document.createElement("span");
+      percentText.className = "progress-percent";
+      percentText.textContent = `${percent}% выполнено`;
+
+      track.appendChild(fill);
+      line.appendChild(track);
+      line.appendChild(valueText);
+
+      td.appendChild(line);
+      td.appendChild(percentText);
+
+      requestAnimationFrame(() => {
+        fill.style.width = percent + "%";
+      });
+    }
+
+    function renderDataTable(data) {
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+
+      const columnCount = data.getNumberOfColumns();
+      const rowCount = data.getNumberOfRows();
+
+      if (!columnCount) {
+        showError("В таблице нет колонок.");
+        return;
+      }
+
+      const labels = [];
+      const headerRow = document.createElement("tr");
+
+      for (let c = 0; c < columnCount; c++) {
+        const label = data.getColumnLabel(c) || "";
+        labels.push(label);
+
+        const th = document.createElement("th");
+        th.textContent = label;
+        headerRow.appendChild(th);
+      }
+
+      thead.appendChild(headerRow);
+
+      for (let r = 0; r < rowCount; r++) {
+        const tr = document.createElement("tr");
+
+        for (let c = 0; c < columnCount; c++) {
+          const td = document.createElement("td");
+          const raw = data.getValue(r, c);
+          const formatted = data.getFormattedValue(r, c);
+          const label = labels[c];
+
+          if (isTasksColumn(label)) {
+            renderProgressCell(td, raw ?? formatted, TASKS_TOTAL);
+          } else if (isProjectsColumn(label)) {
+            renderProgressCell(td, raw ?? formatted, PROJECTS_TOTAL);
+          } else {
+            td.textContent =
+              formatted !== null && formatted !== undefined && formatted !== ""
+                ? formatted
+                : raw !== null && raw !== undefined
+                  ? String(raw)
+                  : "";
+          }
+
+          tr.appendChild(td);
+        }
+
+        tbody.appendChild(tr);
+      }
+
+      if (!rowCount) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = columnCount;
+        td.textContent = "В таблице пока нет данных.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function showError(message) {
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+
+      td.className = "error";
+      td.textContent =
+        "Ошибка загрузки таблицы. Проверьте доступ «Все, у кого есть ссылка» → «Читатель». " +
+        message;
+
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
+  </script>
+</body>
+</html>
